@@ -124,6 +124,64 @@ class Client:
 
         return code_tag.text
 
+    def get_test_content(self, year: int, day: int) -> tuple[str, dict[str, str]]:
+        """
+        Get the puzzle article text and all code candidates for a given year and day.
+        """
+        url = f"{self.base_url}/{year}/day/{day}"
+        response = requests.get(url, cookies={"session": self.session})
+
+        if response.status_code != 200:
+            raise Exception("Failed to get test content")
+
+        soup = BeautifulSoup(response.text, "html.parser")
+
+        main_tag = soup.find("main")
+        if not main_tag:
+            raise Exception("Failed to get test content: no main tag found")
+
+        article_tags = main_tag.find_all("article", class_="day-desc")
+        if not article_tags:
+            raise Exception("Failed to get test content: no article tag found")
+
+        code_blocks: dict[str, str] = {}
+        pre_contents: list[str] = []
+
+        def add_code_block(content: str) -> str:
+            block_id = f"CODE_{len(code_blocks) + 1}"
+            code_blocks[block_id] = content
+            return f"[[{block_id}]]"
+
+        article_texts: list[str] = []
+
+        for article_tag in article_tags:
+            for pre_tag in article_tag.find_all("pre"):
+                content = pre_tag.get_text()
+                pre_contents.append(content)
+                pre_tag.replace_with(add_code_block(content))
+
+            pre_lines = {
+                line.strip()
+                for content in pre_contents
+                for line in content.splitlines()
+                if line.strip()
+            }
+
+            # Inline code that repeats a line from a <pre> block is a reference
+            # to that block, not a separate test candidate.
+            for code_tag in article_tag.find_all("code"):
+                content = code_tag.get_text()
+                if content.strip() in pre_lines:
+                    continue
+                code_tag.replace_with(add_code_block(content))
+
+            article_texts.append(article_tag.get_text("\n", strip=True))
+
+        if not code_blocks:
+            raise Exception("Failed to get test content: no code blocks found")
+
+        return "\n\n".join(article_texts), code_blocks
+
     def submit_solution(self, year: int, day: int, part: int, answer: str):
         """
         Submit solution for a given year, day, and part

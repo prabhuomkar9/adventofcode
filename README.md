@@ -8,9 +8,9 @@ I started solving advent of code since 2024
 
 ### Pre-Usage
 
-- `python -m venv .venv`
+- `uv venv .venv`
 - Activate the `venv`
-- `pip install -r requirements.txt`
+- `uv pip install -r requirements.txt`
 
 ### Usage
 
@@ -19,6 +19,7 @@ I started solving advent of code since 2024
 - `cp .env.example .env`
 - Authenticate at [Advent of Code](https://adventofcode.com)
 - Copy `session` cookie from browser to `SESSION` in `.env`
+- Set `GROQ_API_KEY` in `.env` if you want to use the LLM test input extractor
 
 #### Generally
 
@@ -32,4 +33,5 @@ I started solving advent of code since 2024
 ## Note
 
 - `template/python.py` contains boilerplate for `src/<YEAR>/<DAY>/main.py`
-- Test input is not readily available for scrapping in AoC, hence be aware of wrong test case
+- Test input extraction defaults to deterministic scraping; choose LLM in the CLI to use Groq instead
+- Deterministic extraction can pick the wrong test case if AoC changes its HTML structure

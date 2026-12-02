@@ -103,6 +103,19 @@ class Cli:
             default=latest_day,
         ).execute()
 
+    def __get_test_input_extractor(self):
+        """
+        Get the test input extraction method.
+        """
+        return inquirer.select(  # type: ignore
+            message="Select Test Input Extractor:",
+            choices=[
+                Choice(value="deterministic", name="Deterministic"),
+                Choice(value="llm", name="LLM"),
+            ],
+            default="deterministic",
+        ).execute()
+
     def __get_part(self):
         """
         Get the part of the puzzle to work with.
@@ -136,6 +149,7 @@ class Cli:
         """
         year = self.__get_year()
         day = self.__get_day(year)
+        extractor = self.__get_test_input_extractor()
 
         for i in range(10):
             print(f"Getting puzzle in {10 - i}...")
@@ -143,7 +157,7 @@ class Cli:
 
         if self.web_client.check_day(year, day):
             actual_input = self.web_client.get_actual_input(year, day)
-            test_input = self.web_client.get_test_input(year, day)
+            test_input = self.__get_test_input(year, day, extractor)
 
             Utils.create_test_input(year, day, test_input)
             Utils.create_actual_input(year, day, actual_input)
@@ -157,6 +171,18 @@ class Cli:
             print(f"New puzzle found: {source_code_path}")
         else:
             print("No new puzzle found.")
+
+    def __get_test_input(self, year: int, day: int, extractor: str) -> str:
+        """
+        Get the test input using the selected extraction method.
+        """
+        if extractor == "llm":
+            from llm import LLM
+
+            puzzle_text, code_blocks = self.web_client.get_test_content(year, day)
+            return LLM().get_test_input(puzzle_text, code_blocks)
+
+        return self.web_client.get_test_input(year, day)
 
     def __code_runner(self, year: int, day: int, input_type: str):
         """
